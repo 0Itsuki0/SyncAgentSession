@@ -87,7 +87,7 @@ fn new_sync_appears_in_an_already_running_servers_database_only_list() -> Result
     let before = request(&mut server, 2, "thread/list", list_params.clone())?;
     assert_eq!(before["data"], json!([]));
 
-    let output = Command::new(env!("CARGO_BIN_EXE_sync"))
+    let output = Command::new(env!("CARGO_BIN_EXE_sync-session"))
         .env("CODEX_HOME", home.path())
         .env("CLAUDE_CONFIG_DIR", claude_home.path())
         .current_dir(&workspace)

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 // TODO: add help message for from and to, to include a list of agent available.
 #[derive(Debug, Parser)]
-#[command(name = "sync", bin_name = "sync", version, about = "SyncAgent CLI")]
+#[command(name = "sync-session", bin_name = "sync-session", version, about = "SyncAgent CLI")]
 pub(crate) struct Cli {
     /// Source agent and session ID or name (both required).
     #[arg(short = 'f', long, value_name = "AGENT:SESSION", value_parser = parse_from)]

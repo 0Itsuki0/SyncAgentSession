@@ -3,7 +3,7 @@ use std::process::Command;
 
 #[test]
 fn rejects_matching_agents_before_accessing_history() -> Result<()> {
-    let output = Command::new(env!("CARGO_BIN_EXE_sync"))
+    let output = Command::new(env!("CARGO_BIN_EXE_sync-session"))
         .args(["--from", "codex:source", "--to", "codex:new"])
         .output()?;
     assert!(!output.status.success());
@@ -26,7 +26,7 @@ fn rejects_unsupported_agents() -> Result<()> {
             "unsupported destination agent: unknown",
         ),
     ] {
-        let output = Command::new(env!("CARGO_BIN_EXE_sync"))
+        let output = Command::new(env!("CARGO_BIN_EXE_sync-session"))
             .args(["--from", source, "--to", destination])
             .output()?;
         assert!(!output.status.success());
@@ -39,7 +39,7 @@ fn rejects_unsupported_agents() -> Result<()> {
 fn displays_usage() -> Result<()> {
     let usage = "Usage: sync [OPTIONS] --from <AGENT:SESSION> --to <AGENT[:SESSION]>";
     for args in [vec!["--help"], vec![]] {
-        let output = Command::new(env!("CARGO_BIN_EXE_sync"))
+        let output = Command::new(env!("CARGO_BIN_EXE_sync-session"))
             .args(&args)
             .output()?;
         if args.is_empty() {
