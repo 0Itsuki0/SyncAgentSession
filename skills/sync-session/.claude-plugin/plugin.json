@@ -1,0 +1,14 @@
+{
+  "name": "sync",
+  "description": "Sync session history between multiple agents to switch from one agent to another without losing the current conversation.",
+  "version": "1.0.0",
+  "author": {
+    "name": "itsuki",
+    "email": "itsuki.enjoy@gmail.com",
+    "url": "https://github.com/0Itsuki0"
+  },
+  "repository": "https://github.com/0Itsuki0/bash-plugin",
+  "hooks": "./hooks/hooks.json",
+  "license": "MIT",
+  "skills": "./"
+}
