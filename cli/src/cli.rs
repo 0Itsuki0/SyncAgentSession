@@ -2,6 +2,7 @@ use anyhow::Result;
 use clap::Parser;
 use std::path::PathBuf;
 
+// TODO: add help message for from and to, to include a list of agent available.
 #[derive(Debug, Parser)]
 #[command(name = "sync", bin_name = "sync", version, about = "SyncAgent CLI")]
 pub(crate) struct Cli {

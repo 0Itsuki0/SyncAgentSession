@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use tempfile::NamedTempFile;
 use uuid::Uuid;
 
@@ -27,7 +28,14 @@ impl AgentProvider for CodexProvider {
         session: Option<&str>,
         workspace: &Path,
     ) -> Result<String> {
-        write_history(&codex_home()?, history, session, workspace)
+        let home = codex_home()?;
+        let id = write_history(&home, history, session, workspace)?;
+        if let Err(error) = register_session(&home, &id) {
+            eprintln!(
+                "Warning: session registration failed: {error:#}. \nThe conversation won't appear in Codex's session list. \nResume it with `codex resume <session-id>`."
+            );
+        }
+        Ok(id)
     }
 }
 
@@ -38,6 +46,86 @@ fn codex_home() -> Result<PathBuf> {
     let home =
         std::env::home_dir().context("could not determine the home directory; set CODEX_HOME")?;
     Ok(home.join(".codex"))
+}
+
+/// Let Codex index the rollout using its own database schema and configuration.
+fn register_session(home: &Path, session: &str) -> Result<()> {
+    let mut child = Command::new("codex")
+        .args(["app-server", "--stdio"])
+        .env("CODEX_HOME", home)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .context("could not start codex app-server; ensure codex is on PATH")?;
+
+    let result = (|| -> Result<()> {
+        let mut input = child.stdin.take().context("missing Codex stdin")?;
+        let mut output = BufReader::new(child.stdout.take().context("missing Codex stdout")?);
+        let mut request = |id: u64, method: &str, params: Value| -> Result<Value> {
+            serde_json::to_writer(
+                &mut input,
+                &json!({
+                    "id": id, "method": method, "params": params
+                }),
+            )?;
+            writeln!(input)?;
+            input.flush()?;
+            loop {
+                let mut line = String::new();
+                if output.read_line(&mut line)? == 0 {
+                    bail!("Codex app-server exited while handling {method}");
+                }
+                let response: Value = serde_json::from_str(&line)?;
+                // Startup notifications may arrive before the requested response.
+                if response["id"] != id {
+                    continue;
+                }
+                if let Some(error) = response.get("error") {
+                    bail!("Codex {method} failed: {error}");
+                }
+                return response
+                    .get("result")
+                    .cloned()
+                    .context("missing Codex result");
+            }
+        };
+        request(
+            1,
+            "initialize",
+            json!({
+                "clientInfo": {"name": "sync-agent", "version": env!("CARGO_PKG_VERSION")},
+                "capabilities": {"experimentalApi": true}
+            }),
+        )?;
+        // Reading by ID repairs missing indexed metadata without starting a model turn.
+        request(
+            2,
+            "thread/read",
+            json!({
+                "threadId": session, "includeTurns": false
+            }),
+        )?;
+        let listing = request(
+            3,
+            "thread/list",
+            json!({
+                "includedThreadIds": [session], "useStateDbOnly": true,
+                "currentAccountOnly": false, "limit": 1
+            }),
+        )?;
+        if !listing["data"]
+            .as_array()
+            .is_some_and(|threads| threads.iter().any(|thread| thread["id"] == session))
+        {
+            bail!("Codex session {session} is missing from the thread index");
+        }
+        Ok(())
+    })();
+    // The app server is needed only for registration, including on error paths.
+    let _ = child.kill();
+    let _ = child.wait();
+    result
 }
 
 fn rollout_paths(directory: &Path, paths: &mut Vec<PathBuf>) -> Result<()> {
