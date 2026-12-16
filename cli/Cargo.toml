@@ -3,12 +3,12 @@ name = "sync-agent-cli"
 version = "1.0.0"
 edition = "2024"
 authors = ["Itsuki <itsuki.enjoy@gmail.com>"]
-readme = "README.md"
+readme = "../README.md"
 keywords = ["cli", "terminal", "agent", "claude", "codex"]
 categories = ["command-line-interface", "command-line-utilities"]
 repository = "https://github.com/0Itsuki0/SyncAgentSession"
 description = "Sync session history between multiple agents to switch from one agent to another without losing the current conversation."
-license-file = "LICENSE"
+license-file = "../LICENSE"
 
 [[bin]]
 name = "sync-session"
