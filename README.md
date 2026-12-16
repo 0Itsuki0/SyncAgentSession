@@ -8,11 +8,15 @@ This repo provides two tools:
 
 *Codex Plugin/skill not provided because **I** don't like OpenAI's whole plugin design (stupid marketplace).*
 
+Current Agents Support:
+- Codex
+- Claude code
+
 ## CLI
 
 ### Installation:
 
-Install from [`cargo.io`](https://crates.io/crates/sync-agent-cli)
+Install from [`crates.io`](https://crates.io/crates/sync-agent-cli)
 
 ```bash
 cargo install sync-agent-cli
