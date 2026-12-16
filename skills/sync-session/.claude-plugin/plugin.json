@@ -1,5 +1,5 @@
 {
-  "name": "sync",
+  "name": "sync-session",
   "description": "Sync session history between multiple agents to switch from one agent to another without losing the current conversation.",
   "version": "1.0.0",
   "author": {
@@ -7,8 +7,8 @@
     "email": "itsuki.enjoy@gmail.com",
     "url": "https://github.com/0Itsuki0"
   },
-  "repository": "https://github.com/0Itsuki0/bash-plugin",
-  "hooks": "./hooks/hooks.json",
+  "repository": "https://github.com/0Itsuki0/SyncAgentSession",
+  "hooks": "./hooks/hooks-claude.json",
   "license": "MIT",
   "skills": "./"
 }

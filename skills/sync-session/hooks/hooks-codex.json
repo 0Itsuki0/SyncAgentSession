@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "AGENT=codex sh -c 'command -v python3 >/dev/null 2>&1 && exec python3 \"$1\" || exec python \"$1\"' _ \"${CLAUDE_PLUGIN_ROOT}/hooks/run-sync.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

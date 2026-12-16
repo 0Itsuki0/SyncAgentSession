@@ -85,8 +85,24 @@ An exact == "--from" / == "-f" check misses those.
 There isn't currently any other flags or argument that starts with -f or --from, so this would work.
 We could define a list of agent names for matching. However, that will requires manual update every time a new agent is added.
 
+### AGENT=XXX in hooks-<agent>.json
 
-## commands for testing
+Need a way to distinguish which agent is running the hook so that the
+--from flag can be set automatically.
+
+There are tool specific envs such as
+- `CLAUDECODE=1`, or
+- `CODEX_CI=1`
+However, there are also agent tools that don't set any, such as `OpenHands`.
+
+There is a [discussion](https://github.com/agentsmd/agents.md/issues/136) in
+introducing a standardized `AI_AGENT` where all agent must set.
+However, currently, only Claude Code (2.1.120), VS Code Copilot (#320129), pi (#7493), Hermes, OpenHands, and OpenCode shipped it.
+
+
+## Itsuki's Memo
+
+### commands for testing
 
 Build and run CLI
 
@@ -109,7 +125,7 @@ clean up bin
 rm -rf /opt/homebrew/bin/sync-session
 ```
 
-install claude plugin
+install plugin for claude code
 
 ```bash
 TARGET_DIR='.claude/skills/sync-session/' && \
@@ -118,7 +134,23 @@ cargo build --manifest-path cli/Cargo.toml && \
 cp 'cli/target/debug/sync-session' '/opt/homebrew/bin/' && \
 rm -rf "$TARGET_DIR" && \
 mkdir -p "$TARGET_DIR" && \
-cp -R 'skills/sync-session/' "$TARGET_DIR"
+cp -R 'skills/sync-session/' "$TARGET_DIR" && \
+rm -rf "$TARGET_DIR.codex-plugin"
+```
+
+
+install plugin for codex
+
+```bash
+TARGET_DIR='.codex/plugins/sync-session/' && \
+rm -rf /opt/homebrew/bin/sync-session && \
+cargo build --manifest-path cli/Cargo.toml && \
+cp 'cli/target/debug/sync-session' '/opt/homebrew/bin/' && \
+rm -rf "$TARGET_DIR" && \
+mkdir -p "$TARGET_DIR" && \
+cp -R 'skills/sync-session/' "$TARGET_DIR" && \
+rm -rf "$TARGET_DIR.claude-plugin" && \
+rm -rf ~/.codex/plugins/cache
 ```
 
 clean up plugin
@@ -127,3 +159,13 @@ TARGET_DIR='.claude/skills/sync-session/' && \
 rm -rf "$TARGET_DIR" && \
 rm -rf /opt/homebrew/bin/sync-session
 ```
+
+###
+
+Codex:
+- [Plugin bundled Hook](https://learn.chatgpt.com/docs/hooks#plugin-bundled-hooks)
+- [Package plugin](https://developers.openai.com/plugins/build/plugins)
+
+Claude Code:
+- [hooks reference](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents)
+- [Skills-directory plugin](https://code.claude.com/docs/en/plugins-reference#skills-directory-plugins)

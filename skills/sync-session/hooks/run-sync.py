@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 
@@ -45,13 +46,14 @@ def main():
             sys.stdout.write(json.dumps(EMPTY_COMMAND_OUTPUT_PAYLOAD))
             sys.exit(0)
 
-        # no `--from`/`-f`: sync from the current Claude Code session
+        # no `--from`/`-f`: sync from the current session of the agent set by `AGENT` in the hook command
         has_from = any(
             token.startswith(("--from", "-f"))
             for token in args.split()
         )
-        if not has_from:
-            args = f"--from claude:{input_data.get('session_id', '')} {args}"
+        agent = os.environ.get("AGENT", "").strip()
+        if not has_from and agent:
+            args = f"--from {agent}:{input_data.get('session_id', '')} {args}"
 
         command = f"sync-session {args}"
         result = subprocess.run(command, check=False, capture_output=True, text=True, shell=True)
