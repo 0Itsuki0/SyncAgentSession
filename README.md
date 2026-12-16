@@ -10,7 +10,18 @@ This repo provides two tools:
 
 ## CLI
 
-Basic usage:
+### Installation:
+
+Install with `cargo`
+
+```bash
+cargo install sync-agent-cli
+```
+
+or download it directly from the [Releases](https://github.com/0Itsuki0/SyncAgentSession/releases).
+
+
+### Basic usage:
 
 ```bash
 sync-session [OPTIONS] --from <AGENT:SESSION> --to <AGENT[:SESSION]>
