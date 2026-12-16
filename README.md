@@ -12,7 +12,7 @@ This repo provides two tools:
 
 ### Installation:
 
-Install with `cargo`
+Install from [`cargo.io`](https://crates.io/crates/sync-agent-cli)
 
 ```bash
 cargo install sync-agent-cli
