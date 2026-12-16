@@ -66,7 +66,7 @@ def main():
         if not error_message:
             output_payload = {
                 "decision": "block",
-                "reason": f"\nRunning command: `{command}`\nstdout: {formatStr(result.stdout, "(no output)\nDo you have `sync-session` installed?")}\n",
+                "reason": f"\nRunning command: `{command}`\n{formatStr(result.stdout, "(no output)\nDo you have `sync-session` installed?")}\n",
                 "hookSpecificOutput": {
                     "hookEventName": "UserPromptSubmit",
                     "suppressOriginalPrompt": True,

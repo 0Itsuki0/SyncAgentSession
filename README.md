@@ -46,30 +46,33 @@ sync-session -f codex:codex-test -t claude
 
 ### Home directory
 
-There is no home-directory flag. Session storage follows the agent's environment override, or its default location when no override is set. For Codex, Sync Agent checks `CODEX_HOME` first, then uses `.codex` inside the current user's home directory, resolved through the operating system. For Claude Code, Sync Agent checks `CLAUDE_CONFIG_DIR` first, then uses `.claude` inside the current user's home directory.
+There is no home-directory flag. Session storage follows the agent's environment override, or its default location when no override is set.
+For Codex, the tool checks `CODEX_HOME` first, then uses `.codex` inside the current user's home directory, resolved through the operating system.
+For Claude Code, the tool checks `CLAUDE_CONFIG_DIR` first, then uses `.claude` inside the current user's home directory.
 
-This keeps storage configuration consistent with the agent itself. Normal CLI users do not need to know where sessions are stored. Users or integrations that launch an agent with a custom storage environment are responsible for supplying that same environment when launching `sync`; a separate flag would duplicate that configuration.
+This keeps storage configuration consistent with the agent itself.
+Normal CLI users do not need to know where sessions are stored. Users or integrations that launch an agent with a custom storage environment are responsible for supplying that same environment when launching `sync-session`; a separate flag would duplicate that configuration.
 
 An exported environment variable is inherited by both commands:
 
 ```bash
 export CODEX_HOME="/path/to/custom/codex-home"
 codex
-sync --from codex:source-session --to claude:new
+sync-session --from codex:source-session --to claude:new
 ```
 
 An assignment scoped to one command does not affect later commands. Repeat the override for `sync`:
 
 ```bash
 CODEX_HOME="/path/to/custom/codex-home" codex
-CODEX_HOME="/path/to/custom/codex-home" sync --from codex:source-session --to claude:new
+CODEX_HOME="/path/to/custom/codex-home" sync-session --from codex:source-session --to claude:new
 ```
 
-Wrappers such as `xcrun mcpbridge run-agent` can set environment variables only for the agent subprocess. Those settings do not propagate back to your shell or to a later `sync` command. Sync Agent does not discover or reproduce the wrapper's environment. When accessing those sessions, supply the same storage override explicitly. For example, Xcode's Codex storage can be selected with:
+Wrappers such as `xcrun mcpbridge run-agent` can set environment variables only for the agent subprocess. Those settings do not propagate back to your shell or to a later `sync-session` command. This tool does not discover or reproduce the wrapper's environment. When accessing those sessions, supply the same storage override explicitly. For example, Xcode's Codex storage can be selected with:
 
 ```bash
 CODEX_HOME="$HOME/Library/Developer/Xcode/CodingAssistant/codex" \
-  sync --from codex:source-session --to claude:new
+  sync-session --from codex:source-session --to claude:new
 ```
 
 
@@ -77,20 +80,28 @@ CODEX_HOME="$HOME/Library/Developer/Xcode/CodingAssistant/codex" \
 
 ### Claude Code
 
-You can also install it as a skill for Claude code to be run directly from the prompt input.
+*Perquisite*: the CLI binary is installed and on the path.
 
-- Option 1: download the repository and place the `skills/sync-session` folder under `~/.claude/skills/` or `<cwd>/.claude/skills/`
-- Option 2: run `npx skills add https://github.com/0Itsuki0/SyncAgentSession/tree/main/skills/sync-session --agent claude-code`
+We can also install the tool as a skill for Claude code to be run directly from the prompt input with the following options.
 
-In addition to the basic usage of the CLI above, you can also omit the --from flag to sync the current section.
+- download the repository and place the `skills/sync-session` folder under `~/.claude/skills/` or `<cwd>/.claude/skills/`, or
+- run `npx skills add https://github.com/0Itsuki0/SyncAgentSession/tree/main/skills/sync-session --agent claude-code`
 
+We can then use the `/sync-session` command directly from the prompt input of claude code.
+In addition to the basic usage of the CLI above, we can also omit the `--from` flag to sync the current session.
 
+```bash
+/sync-session -f claude:claude-test -t codex
 
+# to sync the current session
+/sync-session -t codex
+```
 
 ## Implementation Q&A
+
 ### Why Tool Name maps are not needed.
 
-Agents name the same kind of tool differently. For example, Codex has `exec_command`, `apply_patch` and `update_plan`, while Claude Code has `Bash`, `Edit` and `TodoWrite`. Sync Agent copies tool calls with their original names and does not translate them.
+Agents name the same kind of tool differently. For example, Codex has `exec_command`, `apply_patch` and `update_plan`, while Claude Code has `Bash`, `Edit` and `TodoWrite`. This tool copies tool calls with their original names and does not translate them.
 
 Synced tool calls are history, not instructions. The destination agent never runs them again. It only reads each call and its result to understand what already happened. The API accepts past tool calls whose names are not among the destination agent's current tools, and the model reads the name, input and output to understand each call.
 
@@ -103,12 +114,12 @@ A name map would also be incomplete. Tool input formats differ between agents, s
 
 Writing a session file is not always enough for it to appear in an agent's session list, the list shown when resuming without a session ID. Resuming by ID works in both agents either way.
 
-**Codex** lists sessions from a thread index in its state database, not by scanning rollout files. A rollout written directly to disk can be resumed by ID but is missing from the list. After writing, Sync Agent registers the session by starting `codex app-server --stdio` with the same `CODEX_HOME`. It calls `thread/read`, which makes Codex index the rollout with its own schema, then `thread/list` to confirm the session is listed. This needs `codex` on `PATH`. If registration fails, the rollout is kept and `sync` reports the error.
+**Codex** lists sessions from a thread index in its state database, not by scanning rollout files. A rollout written directly to disk can be resumed by ID but is missing from the list. After writing, This tool registers the session by starting `codex app-server --stdio` with the same `CODEX_HOME`. It calls `thread/read`, which makes Codex index the rollout with its own schema, then `thread/list` to confirm the session is listed. This needs `codex` on `PATH`. If registration fails, the rollout is kept and `sync` reports the error.
 
 **Claude Code** has no session index. Its list reads the session files in `projects/<workspace>/` under the Claude home, so writing the file is enough. This was tested by syncing a session and opening `claude --resume` without an ID: the synced session was listed first. Two other files mention sessions, but neither controls the list:
 
 - `sessions/<pid>.json` lists only Claude Code processes that are running.
-- `history.jsonl` is prompt history for the up arrow. Sync Agent does not write to it, so synced prompts cannot be recalled with the up arrow.
+- `history.jsonl` is prompt history for the up arrow. This tool does not write to it, so synced prompts cannot be recalled with the up arrow.
 
 
 ### Why `token.startswith`
@@ -146,7 +157,7 @@ cargo build --manifest-path cli/Cargo.toml && \
 'cli/target/debug/sync-session' -h
 ```
 
-install in the path
+Install in the path
 
 ```bash
 rm -rf /opt/homebrew/bin/sync-session && \
@@ -155,12 +166,12 @@ cp 'cli/target/debug/sync-session' '/opt/homebrew/bin/' && \
 sync-session -h
 ```
 
-clean up bin
+Clean up bin
 ```bash
 rm -rf /opt/homebrew/bin/sync-session
 ```
 
-install plugin for claude code
+Install plugin for claude code
 
 ```bash
 TARGET_DIR='.claude/skills/sync-session/' && \
@@ -173,14 +184,14 @@ cp -R 'skills/sync-session/' "$TARGET_DIR" && \
 rm -rf "$TARGET_DIR.codex-plugin"
 ```
 
-clean up claude plugin
+Clean up claude plugin
 ```bash
 TARGET_DIR='.claude/skills/sync-session/' && \
 rm -rf "$TARGET_DIR" && \
 rm -rf /opt/homebrew/bin/sync-session
 ```
 
-install plugin for codex
+Install plugin for codex
 
 ```bash
 TARGET_DIR='.codex/plugins/sync-session/' && \
@@ -197,7 +208,7 @@ rm -rf ~/.codex/plugins/cache
 [Install a local plugin manually](https://developers.openai.com/plugins/build/plugins?install-scope=global#install-a-local-plugin-manually)
 - add `.agents/plugins/marketplace.json`, add marketplace, add `.codex/config.toml`
 
-###
+### References
 
 Codex:
 - [Plugin bundled Hook](https://learn.chatgpt.com/docs/hooks#plugin-bundled-hooks)
