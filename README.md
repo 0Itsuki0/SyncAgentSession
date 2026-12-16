@@ -1,21 +1,48 @@
-# Sync Agent
+# Sync Agent Session
 
 Sync session history between multiple agents to switch from one agent to another without losing the current conversation.
 
+This repo provides two tools:
+- CLI
+- Claude Code Skills-directory plugin to run directly within a claude code session
+
+*Codex Plugin/skill not provided because **I** don't like OpenAI's whole plugin design (stupid marketplace).*
+
 ## CLI
 
-base usage:
+Basic usage:
 
 ```bash
-sync --from <agent>:<session id or name> --to <agent>:<session id or name> --workspace <path to workspace>
+sync-session [OPTIONS] --from <AGENT:SESSION> --to <AGENT[:SESSION]>
 ```
 
-Flags:
-- from (short f): string in the form `<agent>:<session id or name>`. both part required
-- to (short t): string in the form `<agent>:<session id or name>`. agent required. second part optional. if not specified or `new`, a new session.
-- workspace (short d): path buf. optional. default to current working directory
+Options:
 
-Source and destination agents must be different.
+```bash
+-f, --from <AGENT:SESSION>  Source agent and session ID or name (both required).
+                            Agents supported:
+                            - `codex`
+                            - `claude` for claude code
+-t, --to <AGENT[:SESSION]>  Destination agent and session ID or name.
+                            Specify a session ID or name to overwrite existing, or
+                            omit the session or use `new` for a new session.
+                            Agents supported:
+                            - `codex`
+                            - `claude` for claude code
+-d, --workspace <PATH>      Workspace path (defaults to the current working directory)
+-h, --help                  Print help
+-V, --version               Print version
+```
+
+*Source and destination agents must be different.*
+
+Example:
+
+Sync a session from `codex` with name `codex-test` to `claude`.
+```bash
+sync-session -f codex:codex-test -t claude
+# Synced 50 events to claude:98abc9c1-ba48-4d52-92a5-fb1a0a07a9d2
+```
 
 ### Home directory
 
@@ -46,10 +73,18 @@ CODEX_HOME="$HOME/Library/Developer/Xcode/CodingAssistant/codex" \
 ```
 
 
-## Plugin
+## Skills-directory plugin
 
 ### Claude Code
+
+You can also install it as a skill for Claude code to be run directly from the prompt input.
+
+- Option 1: download the repository and place the `skills/sync-session` folder under `~/.claude/skills/` or `<cwd>/.claude/skills/`
+- Option 2: run `npx skills add https://github.com/0Itsuki0/SyncAgentSession/tree/main/skills/sync-session --agent claude-code`
+
 In addition to the basic usage of the CLI above, you can also omit the --from flag to sync the current section.
+
+
 
 
 ## Implementation Q&A
@@ -108,7 +143,7 @@ Build and run CLI
 
 ```bash
 cargo build --manifest-path cli/Cargo.toml && \
-'cli/target/debug/sync-session' --from codex:x --to claude:new
+'cli/target/debug/sync-session' -h
 ```
 
 install in the path
@@ -138,6 +173,12 @@ cp -R 'skills/sync-session/' "$TARGET_DIR" && \
 rm -rf "$TARGET_DIR.codex-plugin"
 ```
 
+clean up claude plugin
+```bash
+TARGET_DIR='.claude/skills/sync-session/' && \
+rm -rf "$TARGET_DIR" && \
+rm -rf /opt/homebrew/bin/sync-session
+```
 
 install plugin for codex
 
@@ -153,12 +194,8 @@ rm -rf "$TARGET_DIR.claude-plugin" && \
 rm -rf ~/.codex/plugins/cache
 ```
 
-clean up plugin
-```bash
-TARGET_DIR='.claude/skills/sync-session/' && \
-rm -rf "$TARGET_DIR" && \
-rm -rf /opt/homebrew/bin/sync-session
-```
+[Install a local plugin manually](https://developers.openai.com/plugins/build/plugins?install-scope=global#install-a-local-plugin-manually)
+- add `.agents/plugins/marketplace.json`, add marketplace, add `.codex/config.toml`
 
 ###
 

@@ -2,16 +2,38 @@ use anyhow::Result;
 use clap::Parser;
 use std::path::PathBuf;
 
-// TODO: add help message for from and to, to include a list of agent available.
+const AGENT_SUPPORTED: &str = "
+Agents supported:
+- `codex`
+- `claude` for claude code";
+
 #[derive(Debug, Parser)]
-#[command(name = "sync-session", bin_name = "sync-session", version, about = "SyncAgent CLI")]
+#[command(
+    name = "sync-session",
+    bin_name = "sync-session",
+    version,
+    author="itsuki",
+    about = "Sync session history between multiple agents to switch from one agent to another without losing the current conversation."
+)]
 pub(crate) struct Cli {
     /// Source agent and session ID or name (both required).
-    #[arg(short = 'f', long, value_name = "AGENT:SESSION", value_parser = parse_from)]
+    #[arg(
+        short = 'f',
+        long,
+        value_name = "AGENT:SESSION",
+        value_parser = parse_from,
+        help=format!("Source agent and session ID or name (both required).{AGENT_SUPPORTED}")
+    )]
     pub(crate) from: SessionTarget,
 
     /// Destination agent and session ID or name; omit the session or use `new` for a new session.
-    #[arg(short = 't', long, value_name = "AGENT[:SESSION]", value_parser = parse_to)]
+    #[arg(
+        short = 't',
+        long,
+        value_name = "AGENT[:SESSION]",
+        value_parser = parse_to,
+        help=format!("Destination agent and session ID or name.\nSpecify a session ID or name to overwrite existing, or\nomit the session or use `new` for a new session.{AGENT_SUPPORTED}")
+    )]
     pub(crate) to: SessionTarget,
 
     /// Workspace path (defaults to the current working directory).
